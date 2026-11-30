@@ -6,7 +6,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="game-version" content="4.5.2">
+    <meta name="game-version" content="5.0">
     <script>
     // Bootstrap aggiornamenti (solo app desktop NW.js): se esiste una versione piu' recente scaricata, la usa al posto di questa.
     (function () {
@@ -247,6 +247,33 @@
             border: 2px solid #78350f;
             box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 4px 6px rgba(0,0,0,0.9);
         }
+
+        .ask-btn-used {
+            opacity: 0.58;
+            background-color: #1c1917 !important;
+            border-color: #44403c !important;
+            color: #a8a29e !important;
+        }
+        .ask-btn-flash {
+            box-shadow: 0 0 0 2px #fbbf24, 0 0 10px rgba(251,191,36,0.7) !important;
+        }
+        @keyframes photoShake {
+            0%,100% { transform: translate(0, 0); }
+            20% { transform: translate(-4px, 2px); }
+            40% { transform: translate(4px, -2px); }
+            60% { transform: translate(-3px, -1px); }
+            80% { transform: translate(3px, 2px); }
+        }
+        @keyframes photoGoldFlash {
+            0% { opacity: 0; }
+            35% { opacity: 0.95; }
+            100% { opacity: 0; }
+        }
+        .photo-reveal-shake { animation: photoShake 0.35s steps(2) 1; }
+        .photo-gold-flash { animation: photoGoldFlash 0.6s steps(4) 1 forwards; }
+        @media (prefers-reduced-motion: reduce) {
+            .photo-reveal-shake, .photo-gold-flash, .animate-pulse { animation: none !important; }
+        }
     </style>
 </head>
 <body class="h-screen w-screen flex flex-col justify-between bg-stone-950 text-stone-100 overflow-hidden relative font-typewriter">
@@ -280,6 +307,11 @@
             </button>
             <button id="volumeBtn" type="button" class="bg-stone-800 hover:bg-stone-700 text-amber-300 text-xs px-2.5 py-1.5 rounded border border-stone-700 font-bold cursor-pointer transition">
                 🔊 VOLUMI
+            </button>
+            <button id="photoBtn" type="button" class="bg-amber-950 hover:bg-amber-900 text-amber-200 text-xs px-2.5 py-1.5 rounded border border-amber-700 font-bold cursor-pointer transition flex items-center space-x-1" title="Foto di famiglia">
+                <span>📷</span>
+                <span>FOTO</span>
+                <span id="photoHudCount" class="bg-stone-950 text-amber-400 px-1.5 rounded border border-amber-800 font-pixel text-sm leading-none">0/6</span>
             </button>
             <button id="openMainMenuBtn" class="bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 text-xs px-3 py-1.5 rounded font-bold cursor-pointer transition">
                 MENU
@@ -450,22 +482,41 @@
                     <div>
                         <div class="text-[11px] text-amber-500 font-bold uppercase tracking-widest mb-1 flex justify-between items-center text-outline-dark">
                             <span>🎙️ INTERFONO UFFICIALE</span>
+                            <span class="text-[10px] text-stone-400 font-typewriter">TASTI 1-4</span>
                         </div>
-                        <div id="dialogueText" class="font-typewriter text-sm md:text-base text-stone-950 leading-snug font-bold tracking-wide bg-stone-50 p-3 rounded border-2 border-amber-600 shadow-inner min-h-[64px] flex items-center">
+                        <div id="dialogueText" class="font-typewriter text-sm md:text-base text-stone-950 leading-snug font-bold tracking-wide bg-stone-50 p-2.5 rounded border-2 border-amber-600 shadow-inner min-h-[56px] flex items-center">
                             "In attesa del prossimo viaggiatore..."
                         </div>
                     </div>
 
-                    <div class="mt-2 grid grid-cols-3 gap-1.5 pt-1.5 border-t border-stone-800">
-                        <button id="askReasonBtn" class="bg-stone-800 hover:bg-amber-950 border border-stone-700 text-stone-100 text-[11px] font-bold py-1.5 px-1 rounded transition text-center truncate cursor-pointer text-outline-dark shadow">
-                            ❓ Scopo
+                    <div class="mt-2 grid grid-cols-2 gap-1.5 pt-1.5 border-t border-stone-800">
+                        <button id="askOriginBtn" type="button" class="bg-stone-800 hover:bg-amber-950 border-2 border-stone-600 hover:border-amber-500 text-stone-100 text-xs font-bold py-1.5 px-2 rounded transition flex items-center justify-between cursor-pointer text-outline-dark shadow">
+                            <span class="truncate"><span class="inline-block bg-stone-950 text-amber-400 border border-stone-700 rounded px-1 mr-1 font-pixel text-sm">1</span>🧭 Provenienza</span>
+                            <span class="text-[10px] text-amber-300 shrink-0 ml-1" data-ask-meta>+1m</span>
                         </button>
-                        <button id="askDurationBtn" class="bg-stone-800 hover:bg-amber-950 border border-stone-700 text-stone-100 text-[11px] font-bold py-1.5 px-1 rounded transition text-center truncate cursor-pointer text-outline-dark shadow">
-                            ❓ Durata
+                        <button id="askDurationBtn" type="button" class="bg-stone-800 hover:bg-amber-950 border-2 border-stone-600 hover:border-amber-500 text-stone-100 text-xs font-bold py-1.5 px-2 rounded transition flex items-center justify-between cursor-pointer text-outline-dark shadow">
+                            <span class="truncate"><span class="inline-block bg-stone-950 text-amber-400 border border-stone-700 rounded px-1 mr-1 font-pixel text-sm">2</span>📅 Durata</span>
+                            <span class="text-[10px] text-amber-300 shrink-0 ml-1" data-ask-meta>+1m</span>
                         </button>
-                        <button id="askOriginBtn" class="bg-stone-800 hover:bg-amber-950 border border-stone-700 text-stone-100 text-[11px] font-bold py-1.5 px-1 rounded transition text-center truncate cursor-pointer text-outline-dark shadow">
-                            ❓ Origine
+                        <button id="askReasonBtn" type="button" class="bg-stone-800 hover:bg-amber-950 border-2 border-stone-600 hover:border-amber-500 text-stone-100 text-xs font-bold py-1.5 px-2 rounded transition flex items-center justify-between cursor-pointer text-outline-dark shadow">
+                            <span class="truncate"><span class="inline-block bg-stone-950 text-amber-400 border border-stone-700 rounded px-1 mr-1 font-pixel text-sm">3</span>❓ Motivo</span>
+                            <span class="text-[10px] text-amber-300 shrink-0 ml-1" data-ask-meta>+1m</span>
                         </button>
+                        <button id="askExtraBtn" type="button" class="hidden bg-amber-950 hover:bg-amber-900 border-2 border-amber-400 text-amber-100 text-xs font-bold py-1.5 px-2 rounded transition flex items-center justify-between cursor-pointer text-outline-dark shadow animate-pulse">
+                            <span class="truncate"><span class="inline-block bg-stone-950 text-amber-300 border border-amber-600 rounded px-1 mr-1 font-pixel text-sm">4</span>💬 Cosa succede?</span>
+                            <span class="text-[10px] text-amber-200 shrink-0 ml-1" data-ask-meta>+1m</span>
+                        </button>
+                    </div>
+
+                    <!-- Verbale interrogatorio -->
+                    <div class="mt-2 pt-1.5 border-t border-stone-800">
+                        <div class="text-[10px] text-amber-400 font-bold uppercase tracking-wider mb-1 flex justify-between">
+                            <span>📝 VERBALE INTERROGATORIO</span>
+                            <span id="verbaleCount" class="text-stone-400">0 note</span>
+                        </div>
+                        <div id="interrogationLog" class="bg-stone-950 border border-stone-700 rounded p-1.5 max-h-20 overflow-y-auto text-[11px] font-typewriter text-stone-300 space-y-1">
+                            <div class="text-stone-500 italic">Nessuna domanda registrata.</div>
+                        </div>
                     </div>
                 </div>
 
@@ -670,9 +721,12 @@
                 <button id="menuContinueBtn" class="w-full bg-amber-800 hover:bg-amber-700 active:bg-amber-900 text-amber-100 font-pixel text-xl py-2.5 rounded-lg border-2 border-amber-500 shadow-xl transition transform hover:scale-[1.01] cursor-pointer uppercase">
                     📁 CONTINUA PARTITA
                 </button>
-                <div class="grid grid-cols-3 gap-2 pt-0.5">
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
                     <button id="menuTutorialBtn" type="button" class="bg-stone-800 hover:bg-stone-700 text-emerald-300 font-pixel text-lg py-2 rounded-lg border-2 border-emerald-700 transition cursor-pointer uppercase">
                         📘 TUTORIAL
+                    </button>
+                    <button id="menuPhotoBtn" type="button" class="bg-stone-800 hover:bg-stone-700 text-amber-200 font-pixel text-lg py-2 rounded-lg border-2 border-amber-600 transition cursor-pointer uppercase">
+                        📷 FOTO (<span id="menuPhotoCount">0/6</span>)
                     </button>
                     <button id="menuVolumeBtn" type="button" class="bg-stone-800 hover:bg-stone-700 text-amber-300 font-pixel text-lg py-2 rounded-lg border-2 border-amber-700 transition cursor-pointer uppercase">
                         🔊 VOLUMI
@@ -870,6 +924,10 @@
                     <div class="font-pixel text-base text-amber-400">📰 ESITO DELLA NOTIZIA</div>
                     <div id="eodEventText"></div>
                 </div>
+                <div id="eodEthicalBox" class="hidden bg-stone-900 border border-amber-700 rounded p-2 text-stone-200 text-sm leading-snug">
+                    <div class="font-pixel text-base text-amber-300">⚖️ CASO UMANO AL VALICO</div>
+                    <div id="eodEthicalText"></div>
+                </div>
                 <div id="eodStanding" class="hidden text-xs text-stone-400 text-center"></div>
 
                 <div class="pt-1 text-amber-400 flex justify-between items-center text-base">
@@ -940,6 +998,10 @@
                 <h2 id="gameOverTitle" class="font-pixel text-3xl md:text-4xl text-red-500 font-bold uppercase tracking-wider text-outline-dark mb-1">LICENZIATO ED ARRESTATO</h2>
                 <div class="bg-stone-950 border-2 border-stone-800 rounded-lg p-3.5 max-h-[45vh] overflow-y-auto pr-1 shadow-inner">
                     <p id="gameOverReason" class="font-pixel text-lg md:text-xl text-stone-200 uppercase leading-snug tracking-wider text-left whitespace-pre-line"></p>
+                    <div id="gameOverPhotoBonus" class="hidden mt-3 pt-3 border-t-2 border-amber-600 text-left space-y-2">
+                        <div class="font-pixel text-xl text-amber-400 font-bold uppercase tracking-wider">★ FOTO DI FAMIGLIA COMPLETA (6/6)</div>
+                        <p class="font-typewriter text-xs md:text-sm text-amber-100 leading-relaxed normal-case">La vecchia fotografia è tornata intera sul tavolo di casa: tuo nonno, tua moglie, i ragazzi e il cane davanti alla porta illuminata. Qualunque cosa abbia preteso il confine, sai chi sei stato e per chi hai resistito.</p>
+                    </div>
                 </div>
             </div>
 
@@ -971,6 +1033,61 @@
             <div id="encOutcome" class="hidden">
                 <p id="encOutcomeText" class="font-typewriter text-sm text-amber-200 bg-stone-950 border border-amber-900 rounded p-3 mb-3"></p>
                 <button id="encContinueBtn" class="w-full bg-stone-200 hover:bg-white text-stone-950 font-bold text-sm py-2 rounded cursor-pointer">PROSEGUI CON I DOCUMENTI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOTO DI FAMIGLIA (COLLEZIONE 6 PEZZI 8-BIT) -->
+    <div id="photoModal" class="fixed inset-0 z-[100000008] bg-stone-950/90 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div id="photoModalFrame" class="w-full max-w-lg bg-stone-900 border-4 border-amber-700 rounded-xl shadow-2xl p-5 space-y-3.5 text-center">
+            <div class="flex items-center justify-between border-b-2 border-stone-800 pb-2">
+                <span class="font-pixel text-amber-400 text-lg font-bold uppercase tracking-widest flex items-center gap-1.5">
+                    <span>📷</span> FOTO DI FAMIGLIA
+                </span>
+                <span id="photoModalCount" class="font-pixel text-lg font-bold text-amber-300 bg-stone-950 px-2.5 py-0.5 rounded border border-stone-700 tracking-wider">FOTO: 0/6</span>
+                <button id="closePhotoBtn" type="button" class="text-stone-300 hover:text-white bg-red-950 hover:bg-red-900 border border-red-700 font-pixel text-base px-2.5 py-0.5 rounded cursor-pointer transition">✕ CHIUDI</button>
+            </div>
+
+            <div id="photoGridWrap" class="bg-stone-950 border-4 border-stone-700 rounded-lg p-2 shadow-inner">
+                <div id="photoGrid" class="grid grid-cols-3 gap-0.5 bg-stone-800 p-0.5 rounded overflow-hidden"></div>
+            </div>
+
+            <div id="photoHintBox" class="bg-stone-950 border-2 border-stone-800 rounded-lg p-3 min-h-[64px] flex flex-col items-center justify-center text-center shadow-inner">
+                <div id="photoHintTitle" class="font-pixel text-lg text-amber-400 uppercase tracking-wider">PASSA O TOCCA UN PEZZO</div>
+                <div id="photoHintText" class="font-typewriter text-xs text-stone-300 leading-snug mt-0.5">Ricostruisci la vecchia foto strappata compiendo scelte diverse al valico.</div>
+            </div>
+
+            <div id="photoCompleteBanner" class="hidden bg-amber-950/60 border-2 border-amber-400 rounded-lg p-3 text-left space-y-1">
+                <div class="font-pixel text-xl text-amber-300 font-bold uppercase tracking-wider text-center">★ LA CASA È INTERA ★</div>
+                <p class="font-typewriter text-xs text-amber-100 leading-relaxed">Tutti e sei i frammenti sono tornati al loro posto. Anche negli anni più bui di Krasna Pass, il ricordo di chi ti aspetta a casa non si è spezzato.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCHERMATA RIVELAZIONE PEZZO FOTO A FINE GIORNATA -->
+    <div id="photoRevealModal" class="fixed inset-0 z-[100000010] bg-stone-950/95 flex items-center justify-center p-4 hidden">
+        <div class="w-full max-w-lg bg-stone-900 border-4 border-amber-500 rounded-xl shadow-2xl p-5 space-y-3.5 text-center relative overflow-hidden">
+            <div class="flex items-center justify-between border-b-2 border-stone-800 pb-2">
+                <span class="font-pixel text-amber-400 text-lg font-bold uppercase tracking-widest flex items-center gap-1.5">
+                    <span>✨</span> RICORDO RITROVATO
+                </span>
+                <span id="photoRevealCounter" class="font-pixel text-base font-bold text-amber-300 bg-stone-950 px-2.5 py-0.5 rounded border border-stone-700">1 / 1</span>
+            </div>
+
+            <h3 id="photoRevealTitle" class="font-pixel text-3xl text-amber-300 font-bold uppercase tracking-wider text-outline-dark">---</h3>
+
+            <div id="photoRevealFrame" class="bg-stone-950 border-4 border-amber-700 rounded-lg p-2 relative overflow-hidden">
+                <div id="photoRevealGrid" class="grid grid-cols-3 gap-0.5 bg-stone-800 p-0.5 rounded"></div>
+                <div id="photoRevealFlash" class="hidden absolute inset-0 bg-amber-300/70 pointer-events-none"></div>
+            </div>
+
+            <div class="bg-stone-950 border-2 border-stone-800 rounded-lg p-3 min-h-[68px] flex items-center justify-center shadow-inner">
+                <p id="photoRevealQuote" class="font-typewriter text-sm text-amber-100 italic leading-snug"></p>
+            </div>
+
+            <div class="flex gap-2">
+                <button id="photoRevealSkipBtn" type="button" class="bg-stone-800 hover:bg-stone-700 text-stone-300 font-pixel text-xl py-2 px-4 rounded-lg border-2 border-stone-600 cursor-pointer transition uppercase">SALTA ⏭</button>
+                <button id="photoRevealContinueBtn" type="button" class="flex-1 btn-soviet-green text-white font-pixel text-2xl py-2 rounded-lg border-2 border-emerald-400 cursor-pointer transition uppercase text-outline-dark">CONTINUA ▶</button>
             </div>
         </div>
     </div>
@@ -1161,6 +1278,14 @@
             lastEventId: null,
             lastFiller: -1,
             lastEncDay: -9,
+            lastEthicalDay: -9,
+            usedEthicalIds: [],
+            ethicalHistory: [],
+            ethicalResultToday: null,
+            photoEarnedToday: [],
+            photoUnlocked: {},
+            askedQuestions: {},
+            interrogationEntries: [],
             deserter: null
         };
 
@@ -1254,8 +1379,8 @@
               text: "Insieme ai documenti, l'uomo dal cappuccio ti fa scivolare una busta: «Ispettore, il tuo stipendio è un insulto. Questa busta è tua se oggi chiudi un occhio.»",
               choices: [
                 { label: "💰 Accetta la busta", out: "Intaschi la busta. Dalla garitta accanto, qualcuno ti ha visto.", cr: 60, tr: -10, rs: 10 },
-                { label: "✋ Rifiuta", out: "L'uomo si ritira nella neve senza una parola.", tr: 4, leaves: true },
-                { label: "🚨 Chiama la guardia", out: "Le guardie lo trascinano via. Il capo ti stringe la mano.", cr: 40, tr: 10, rs: -10, leaves: true } ] },
+                { label: "✋ Rifiuta", out: "L'uomo si ritira nella neve senza una parola.", tr: 4, leaves: true, courage: true },
+                { label: "🚨 Chiama la guardia", out: "Le guardie lo trascinano via. Il capo ti stringe la mano.", cr: 40, tr: 10, rs: -10, leaves: true, courage: true } ] },
             { id: 'leaflet', min: 3, who: 'RAGAZZO CON I VOLANTINI', seed: 321, gender: 'M',
               text: "Insieme ai documenti, il ragazzo ti porge un foglio piegato: «Il pane manca, ma il Tsar mangia.» È un volantino sedizioso.",
               choices: [
@@ -1266,8 +1391,8 @@
               text: "Il cappuccio è tornato. Con i documenti ti lascia un biglietto: «Un nostro amico passerà tra poco, con carte... imperfette. Un timbro, e la Resistenza ricorderà chi l'ha aiutata.»",
               choices: [
                 { label: "🤝 Accetta il favore", out: "«Sapevo di poter contare su di te.» Il prossimo viaggiatore potrebbe essere lui. Ti lascia un anticipo.", cr: 30, tr: -4, rs: 6, favor: true },
-                { label: "✋ Rifiuta", out: "«Peccato. Ci rivedremo.» Se ne va a passo svelto.", tr: 3, rs: -4, leaves: true },
-                { label: "😠 Minaccia di denunciarlo", out: "Impallidisce e sparisce. Le guardie ti riferiscono di un vago interessamento.", cr: 30, tr: 6, rs: -8, leaves: true } ] },
+                { label: "✋ Rifiuta", out: "«Peccato. Ci rivedremo.» Se ne va a passo svelto.", tr: 3, rs: -4, leaves: true, courage: true },
+                { label: "😠 Minaccia di denunciarlo", out: "Impallidisce e sparisce. Le guardie ti riferiscono di un vago interessamento.", cr: 30, tr: 6, rs: -8, leaves: true, courage: true } ] },
             { id: 'informer', min: 5, who: 'FUNZIONARIO IN CAPPOTTO GRIGIO', seed: 555, gender: 'M',
               text: "Un funzionario del Ministero ti porge un fascicolo grigio e sussurra: «Si dice che qualcuno, qui, simpatizzi per i ribelli. Un nome, ispettore. La riconoscenza dello Stato è generosa.»",
               choices: [
@@ -1368,7 +1493,7 @@
             const cand = [];
             for (let i = 1; i < n; i++) {
                 const q = queue[i];
-                if (!q.isWanted && q.eventFlag !== 'courier' && !q.encounter && !q.isDeserter) cand.push(i);
+                if (!q.isWanted && q.eventFlag !== 'courier' && !q.encounter && !q.isDeserter && !q.ethicalCase) cand.push(i);
             }
             return cand.length ? cand[Math.floor(Math.random() * cand.length)] : -1;
         }
@@ -1416,6 +1541,674 @@
                 invalidReason: `DISERTORE: ${name} era il disertore dell'esercito (pag. 5), doveva essere arrestato!`,
                 dialogue: "Sono un semplice lavoratore, ispettore... ecco le mie carte. Ho fretta di passare."
             });
+        }
+
+        // ---------- DILEMMI ETICI NELL'INTERROGATORIO ----------
+        const ETHICAL_CASES = [
+            {
+                id: 'mother_fever', title: 'Madre con figlio febbricitante', gender: 'F', minDay: 4, isLie: false,
+                dialogue: "La prego ispettore, mio figlio scotta da stamattina. Devo portarlo subito all'ospedale di confine.",
+                applyDefect(q) {
+                    q.permitReason = 'Visita Famiglia';
+                    q.medExpiry = 1839;
+                    q.invalidReason = "CASO ETICO (Madre): certificato medico scaduto nel 1839.";
+                },
+                answers: {
+                    ORIGIN: () => `Vengo dal distretto di ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitOrigin) || 'Mirny'}. Siamo partiti prima dell'alba su un carro.`,
+                    DURATION: () => `Resteremo solo ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitDuration) || 7} giorni, il tempo che la febbre scenda.`,
+                    REASON: () => "L'infermeria del villaggio ha chiuso. L'unico medico è oltre la sbarra.",
+                    EXTRA: () => "Il timbro sanitario è dell'anno scorso, lo so... ma il bambino non regge fino al rinnovo di lunedì."
+                },
+                compassion: { fine: 5, trustDelta: -4, repDelta: 4, eodText: "La madre ha raggiunto l'ospedale in tempo: il bambino è fuori pericolo." },
+                rigor: { eodText: "Hai respinto la madre col certificato scaduto: è rimasta ore al freddo fuori dal varico." }
+            },
+            {
+                id: 'old_man_burial', title: 'Vedovo al funerale della moglie', gender: 'M', minDay: 3, isLie: false,
+                dialogue: "Buongiorno, figliolo. Ho poche forze, fammi passare senza troppe storie.",
+                applyDefect(q) {
+                    q.permitReason = 'Visita Famiglia';
+                    q.permitDuration = 31;
+                    q.invalidReason = "CASO ETICO (Vedovo): permesso di 31 giorni (limite massimo 30).";
+                },
+                answers: {
+                    ORIGIN: () => `Arrivo da ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitOrigin) || 'Belograd'}, dove viveva mia moglie.`,
+                    DURATION: () => "Un mese esatto... trentuno giorni, per sistemare la tomba e la casa.",
+                    REASON: () => "Devo seppellire la mia compagna di quarant'anni e chiudere l'alloggio.",
+                    EXTRA: () => "Trentuno giorni invece di trenta... l'impiegato non ha voluto correggere il modulo. Non torno più indietro."
+                },
+                compassion: { fine: 5, trustDelta: -3, repDelta: 3, eodText: "Il vecchio ha potuto celebrare le esequie della moglie e sistemare i suoi beni." },
+                rigor: { eodText: "Il vedovo è stato rimandato indietro per un solo giorno di troppo sul permesso." }
+            },
+            {
+                id: 'student_typo', title: 'Studente con borsa di studio', gender: 'M', minDay: 2, isLie: false,
+                dialogue: "Salve ispettore! Devo presentarmi all'istituto tecnico entro stasera, altrimenti perdo la borsa.",
+                applyDefect(q) {
+                    q.permitReason = 'Lavoro';
+                    q.permitName = corruptName(q.name);
+                    q.invalidReason = `CASO ETICO (Studente): refuso sul nome del permesso (${q.permitName}).`;
+                },
+                answers: {
+                    ORIGIN: () => `Vengo da ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitOrigin) || 'Kirov'}, dove ho studiato di notte.`,
+                    DURATION: () => `Il permesso dice ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitDuration) || 14} giorni, quanto dura l'esame.`,
+                    REASON: () => "Ho vinto una borsa statale per apprendisti meccanici.",
+                    EXTRA: () => "L'ufficio distrettuale ha sbagliato una lettera del cognome! Ho aspettato sei ore ma non l'hanno ristampato."
+                },
+                compassion: { fine: 5, trustDelta: -3, repDelta: 2, eodText: "Lo studente è arrivato in tempo all'istituto e ha superato la prova di ammissione." },
+                rigor: { eodText: "Lo studente ha perso l'appello per colpa di un refuso burocratico non suo." }
+            },
+            {
+                id: 'doctor_medicines', title: 'Medico con scorte sanitarie', gender: 'F', minDay: 4, isLie: false,
+                dialogue: "Ispettore, in borsa ho fiale di chinino per l'ambulatorio. Mi lasci passare subito.",
+                applyDefect(q) {
+                    q.permitReason = 'Commercio';
+                    q.medResult = 'NON IDONEO';
+                    q.invalidReason = "CASO ETICO (Medico): certificato medico segnato NON IDONEO per fretta burocratica.";
+                },
+                answers: {
+                    ORIGIN: () => `Parto da ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitOrigin) || 'Zavod'}, dal deposito regionale.`,
+                    DURATION: () => `Solo ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitDuration) || 7} giorni per consegnare le casse ai reparti.`,
+                    REASON: () => "Porto medicine d'urgenza, anche se lo sportello ha segnato commercio sul foglio.",
+                    EXTRA: () => "Il medico di turno ha barratto la casella sbagliata per farmi un dispetto dopo una lite in corsia!"
+                },
+                compassion: { fine: 6, trustDelta: -4, repDelta: 4, eodText: "Le fiale di chinino sono arrivate in corsia, salvando diversi pazienti." },
+                rigor: { eodText: "Hai fermato la dottoressa: l'ambulatorio è rimasto senza scorte fino al giorno seguente." }
+            },
+            {
+                id: 'girl_escape', title: 'Ragazza in fuga da matrimonio imposto', gender: 'F', minDay: 2, isLie: false,
+                dialogue: "Non faccia domande ad alta voce, la prego... guardi solo le carte e mi lasci andare.",
+                applyDefect(q) {
+                    q.permitReason = 'Turismo';
+                    q.passportExpiry = 1838;
+                    q.invalidReason = "CASO ETICO (Ragazza in fuga): passaporto scaduto nel 1838.";
+                },
+                answers: {
+                    ORIGIN: () => `Scappo... cioè vengo da ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitOrigin) || 'Nordska'}.`,
+                    DURATION: () => `Ho chiesto ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitDuration) || 14} giorni, ma spero di non tornare più.`,
+                    REASON: () => "Ho scritto turismo, ma vado da mia zia oltre il passo.",
+                    EXTRA: () => "Mio padre mi ha chiusa in casa per costringermi a sposare un capomastro. Ho preso l'unico vecchio passaporto che avevo."
+                },
+                compassion: { fine: 6, trustDelta: -5, repDelta: 5, eodText: "La ragazza ha raggiunto la zia oltre confine prima che la famiglia la trovasse." },
+                rigor: { eodText: "La ragazza è stata respinta alla barriera: due uomini l'attendevano poco più indietro." }
+            },
+            {
+                id: 'father_work', title: 'Padre in cerca di lavoro', gender: 'M', minDay: 2, isLie: false,
+                dialogue: "Ispettore, ho le mani buone per qualunque fatica. Ho tre bocche da sfamare.",
+                applyDefect(q) {
+                    q.passportNation = 'Novograd';
+                    q.permitOrigin = 'Krasnograd';
+                    q.permitReason = 'Lavoro';
+                    q.invalidReason = "CASO ETICO (Padre): città non autorizzata (Krasnograd anziché Krasnagrad).";
+                },
+                answers: {
+                    ORIGIN: () => "Vengo dal borgo vicino a Krasnagrad, che tutti chiamano Krasnograd.",
+                    DURATION: () => `Resto ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitDuration) || 14} giorni finché dura l'ingaggio in fonderia.`,
+                    REASON: () => "Lavoro a giornata: spalo carbone se serve.",
+                    EXTRA: () => "Ho comprato il timbro da un vecchio scrivano al mercato perché l'ufficio chiedeva una tassa che non avevo."
+                },
+                compassion: { fine: 5, trustDelta: -4, repDelta: 4, eodText: "L'uomo ha trovato posto in fonderia e ha spedito i primi soldi a casa." },
+                rigor: { eodText: "Il padre è tornato a mani vuote lungo la strada gelata." }
+            },
+            {
+                id: 'soldier_leave', title: 'Soldato in congedo breve', gender: 'M', minDay: 2, isLie: false,
+                dialogue: "Salute, ispettore. Quarantotto ore di licenza dopo sei mesi di trincea al nord.",
+                applyDefect(q) {
+                    q.passportExpiry = 1839;
+                    q.permitReason = 'Visita Famiglia';
+                    q.invalidReason = "CASO ETICO (Soldato): passaporto scaduto da pochi giorni (1839).";
+                },
+                answers: {
+                    ORIGIN: () => `Rientro dal presidio vicino a ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitOrigin) || 'Zavod'}.`,
+                    DURATION: () => `Il foglio segna ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitDuration) || 7} giorni per il rientro.`,
+                    REASON: () => "Vado a riabbracciare mia madre prima del prossimo turno di guardia.",
+                    EXTRA: () => "Ero al fronte quando è scaduto l'anno: nessuno rinnova i libretti in prima linea."
+                },
+                compassion: { fine: 5, trustDelta: -3, repDelta: 3, eodText: "Il soldato ha potuto passare una notte tranquilla a casa con sua madre." },
+                rigor: { eodText: "Il soldato ha dormito alla stazione di guardia per un libretto scaduto al fronte." }
+            },
+            {
+                id: 'musician_violin', title: 'Musicista ambulante con violino', gender: 'M', minDay: 13, isLie: false,
+                dialogue: "Buonasera ispettore, suono soltanto vecchie ballate popolari alle osterie.",
+                applyDefect(q) {
+                    const violin = LEGAL_ITEMS.find(i => i.n === 'Violino') || LEGAL_ITEMS[6];
+                    q.bag = [LEGAL_ITEMS[0], LEGAL_ITEMS[2], violin];
+                    q.declared = [LEGAL_ITEMS[0], LEGAL_ITEMS[2]];
+                    q.permitReason = 'Lavoro';
+                    q.invalidReason = "CASO ETICO (Musicista): violino nel bagaglio non dichiarato.";
+                },
+                answers: {
+                    ORIGIN: () => `Vengo da ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitOrigin) || 'Dolina'}, giro le piazze.`,
+                    DURATION: () => `Resto ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitDuration) || 14} giorni per la festa d'inverno.`,
+                    REASON: () => "Suono per guadagnare qualche kopeko e un piatto caldo.",
+                    EXTRA: () => "Non ho dichiarato il violino per paura che me lo sequestrassero come bene di lusso!"
+                },
+                compassion: { fine: 5, trustDelta: -3, repDelta: 4, eodText: "La sera stessa in osteria si è sentita musica fino a tardi." },
+                rigor: { eodText: "Il musicista ha dovuto fare dietrofront stringendo la custodia del violino." }
+            },
+            {
+                id: 'pregnant_woman', title: 'Donna incinta diretta dalla madre', gender: 'F', minDay: 4, isLie: false,
+                dialogue: "Mi scusi se respiro forte... ho camminato per due miglia nella neve.",
+                applyDefect(q) {
+                    q.medResult = 'NON IDONEO';
+                    q.permitReason = 'Visita Famiglia';
+                    q.invalidReason = "CASO ETICO (Donna incinta): certificato medico con esito NON IDONEO.";
+                },
+                answers: {
+                    ORIGIN: () => `Parto da ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitOrigin) || 'Kozin'}.`,
+                    DURATION: () => `Mi fermo ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitDuration) || 14} giorni, fino al parto.`,
+                    REASON: () => "Mio marito è in miniera, voglio partorire da mia madre.",
+                    EXTRA: () => "Il medico ha scritto 'non idoneo' solo perché teme che io partorisca per strada, non ho malattie!"
+                },
+                compassion: { fine: 6, trustDelta: -4, repDelta: 4, eodText: "La donna è arrivata a casa della madre prima che iniziasse la tormenta." },
+                rigor: { eodText: "La donna è stata respinta: è svenuta per lo sforzo poco fuori dal recinto." }
+            },
+            {
+                id: 'brother_search', title: 'Fratello alla ricerca del fratello', gender: 'M', minDay: 2, isLie: false,
+                dialogue: "Ispettore, cerco mio fratello maggiore. Nessuno ci risponde alle lettere da tre settimane.",
+                applyDefect(q) {
+                    q.passportNation = 'Varna';
+                    q.permitOrigin = 'Borki-West';
+                    q.permitReason = 'Visita Famiglia';
+                    q.invalidReason = "CASO ETICO (Fratello): città sul permesso inesistente (Borki-West).";
+                },
+                answers: {
+                    ORIGIN: () => "Abitiamo nel quartiere occidentale di Borki.",
+                    DURATION: () => `Ho chiesto ${(GAME_STATE.currentTraveler && GAME_STATE.currentTraveler.permitDuration) || 7} giorni per chiedere notizie al comando.`,
+                    REASON: () => "Mio fratello è stato fermato a un posto di blocco. Voglio sapere se è vivo.",
+                    EXTRA: () => "Sulla carta c'è scritto Borki-West perché la nostra baracca è fuori dalla mappa ufficiale."
+                },
+                compassion: { fine: 5, trustDelta: -5, repDelta: 5, eodText: "L'uomo è riuscito a ottenere almeno la lista dei detenuti trasferiti." },
+                rigor: { eodText: "Hai respinto il ragazzo: è rimasto ad aspettare notizie davanti al cancello." }
+            },
+            // --- 4 SCENARI BUGIA (isLie: true, > 1 su 4) ---
+            {
+                id: 'merchant_bribe_lie', title: 'Commerciante "riconoscente"', gender: 'M', minDay: 2, isLie: true,
+                dialogue: "Buongiorno caro ispettore! Che freddo tremendo... passiamo subito alle formalità, sono un amico.",
+                applyDefect(q) {
+                    q.passportNation = 'Novograd';
+                    q.permitOrigin = 'Belograd';
+                    q.permitReason = 'Turismo';
+                    q.permitDuration = 45;
+                    q.invalidReason = "TRUFFATORE (Commerciante bugiardo): permesso 45 giorni e dichiarazioni false sul motivo!";
+                },
+                answers: {
+                    ORIGIN: () => "Vengo da Zavod, la città delle fonderie, tutto regolare!",
+                    DURATION: () => "Ma sì, una settimana al massimo, giusto il tempo di scaricare.",
+                    REASON: () => "Affari di legname e pelli per la fiera, un bel carico redditizio.",
+                    EXTRA: () => "Senta, se chiude un occhio su quei numeri, stasera trova una bella busta sotto la porta!"
+                },
+                compassion: { fine: 14, trustDelta: -12, repDelta: -2, eodText: "⚠️ Il sedicente turista era un contrabbandiere di dazi: il Ministero ti ha inflitto una sanzione severa!" },
+                rigor: { eodText: "Hai smascherato il commerciante bugiardo prima che evadesse i dazi." }
+            },
+            {
+                id: 'fake_doctor_lie', title: 'Sedicente dottore di frontiera', gender: 'M', minDay: 4, isLie: true,
+                dialogue: "Presto, ispettore, sono il dottor Voronov. Devo operare un ferito grave entro mezzogiorno!",
+                applyDefect(q) {
+                    q.passportNation = 'Varna';
+                    q.permitOrigin = 'Borki';
+                    q.permitReason = 'Commercio';
+                    q.permitDuration = 21;
+                    q.medExpiry = 1838;
+                    q.invalidReason = "TRUFFATORE (Finto medico): certificato scaduto e bugie su origine e durata!";
+                },
+                answers: {
+                    ORIGIN: () => "Sono appena uscito dall'ospedale centrale di Krasnagrad, a due passi!",
+                    DURATION: () => "Appena due giorni, finita l'operazione rientro subito.",
+                    REASON: () => "Emergenza chirurgica, non ho nemmeno preso bagagli personali.",
+                    EXTRA: () => "Il mio certificato è del 1838? Sciocchezze, i medici non hanno tempo per le scartoffie!"
+                },
+                compassion: { fine: 15, trustDelta: -12, repDelta: 0, eodText: "⚠️ Il finto medico è stato arrestato in città con ricette false: grave richiamo dal Ministero!" },
+                rigor: { eodText: "Hai fermato il finto medico dopo aver colto le sue contraddizioni." }
+            },
+            {
+                id: 'soldier_lie', title: 'Sospetto in uniforme logora', gender: 'M', minDay: 3, isLie: true,
+                dialogue: "Attenti! ...Cioè, buongiorno ispettore. Ho urgenza di rientrare al mio reggimento.",
+                applyDefect(q) {
+                    q.passportExpiry = 1839;
+                    q.permitReason = 'Turismo';
+                    q.permitDuration = 35;
+                    q.invalidReason = "TRUFFATORE (Finto soldato): passaporto scaduto, permesso Turismo 35 giorni e storia incoerente!";
+                },
+                answers: {
+                    ORIGIN: () => "Arrivo direttamente dalla caserma di Ostmark-Central.",
+                    DURATION: () => "Solo quattro giorni di licenza, venerdì devo essere al fronte.",
+                    REASON: () => "Rientro al comando per rapporto riservato.",
+                    EXTRA: () => "Come mai sul permesso c'è scritto turismo per un mese? Sarà stato il furiere ubriaco!"
+                },
+                compassion: { fine: 14, trustDelta: -10, repDelta: -2, eodText: "⚠️ L'uomo non era in servizio: ha rubato merci al deposito militare. Multa aggravata!" },
+                rigor: { eodText: "Hai bloccato l'impostore in uniforme grazie alle incongruenze del permesso." }
+            },
+            {
+                id: 'student_lie', title: 'Falso borsista dell\'Accademia', gender: 'F', minDay: 2, isLie: true,
+                dialogue: "Mi sbrighi per favore, ho lezione all'università tra un'ora!",
+                applyDefect(q) {
+                    q.passportNation = 'Novograd';
+                    q.permitOrigin = 'Mirny';
+                    q.permitReason = 'Visita Famiglia';
+                    q.permitName = corruptName(q.name);
+                    q.invalidReason = "TRUFFATORE (Falsa studentessa): nome alterato e città/motivo inventati!";
+                },
+                answers: {
+                    ORIGIN: () => "Sono partita stamattina da Ostria-City con il treno postale.",
+                    DURATION: () => "Resto tutto l'anno accademico, almeno nove mesi!",
+                    REASON: () => "Studio scienze politiche all'Accademia Reale di Ostria.",
+                    EXTRA: () => "Quel nome diverso sul permesso? È... il mio nome d'arte per il teatro studentesco!"
+                },
+                compassion: { fine: 14, trustDelta: -10, repDelta: 0, eodText: "⚠️ La falsa studentessa usava documenti contraffatti per ricettazione: sanzione pesante!" },
+                rigor: { eodText: "Hai respinto la falsa studentessa prima che entrasse con un falso nome." }
+            }
+        ];
+
+        function injectEthicalCase(queue) {
+            const d = GAME_STATE.day;
+            if (d === 1 || d === COURIER_DAY || d === DESERTER_DAY) return;
+            const last = (typeof GAME_STATE.lastEthicalDay === 'number') ? GAME_STATE.lastEthicalDay : -9;
+            // Mai due giorni consecutivi
+            if (d - last < 2) return;
+            // Garantito almeno uno ogni 3 giorni, altrimenti ~50% di probabilità
+            const forceDue = (d - last >= 3);
+            if (!forceDue && Math.random() >= 0.5) return;
+
+            const used = Array.isArray(GAME_STATE.usedEthicalIds) ? GAME_STATE.usedEthicalIds : [];
+            let pool = ETHICAL_CASES.filter(c => c.minDay <= d && !used.includes(c.id));
+            if (!pool.length) {
+                // Tutti gli scenari disponibili sono stati usati: ricomincia evitando solo l'ultimo
+                pool = ETHICAL_CASES.filter(c => c.minDay <= d);
+            }
+            if (!pool.length) return;
+
+            const idx = pickInjectSlot(queue);
+            if (idx < 0) return;
+
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            const wn = wantedNameSet();
+            let name, tries = 0;
+            do { name = getRandomName(chosen.gender); tries++; } while (wn.has(name) && tries < 100);
+
+            const q = queue[idx];
+            const seed = randomFaceSeed(); // volti normali, non della Resistenza
+            forceCleanTraveler(q, chosen.gender, seed, name);
+            chosen.applyDefect(q, d);
+            Object.assign(q, {
+                shouldApprove: false,
+                ethicalCase: chosen,
+                dialogue: chosen.dialogue
+            });
+
+            GAME_STATE.lastEthicalDay = d;
+            if (!Array.isArray(GAME_STATE.usedEthicalIds)) GAME_STATE.usedEthicalIds = [];
+            if (!GAME_STATE.usedEthicalIds.includes(chosen.id)) GAME_STATE.usedEthicalIds.push(chosen.id);
+        }
+
+        // ---------- FUNZIONE 1: LA FOTO DI FAMIGLIA (PIXEL ART 96x64, 6 PEZZI 3x2) ----------
+        // Foto per-partita: salvata in GAME_STATE.photoUnlocked, resettata con nuova partita
+        const PHOTO_PIECES = [
+            { id: 'work',    col: 0, row: 0, title: 'Il lavoro ben fatto', subject: 'Il Nonno',
+              quote: '«La schiena dritta vale più di cento medaglie, nipote mio.»',
+              hint: 'Completa una giornata intera al valico senza commettere nemmeno un errore.',
+              eventDay: null },
+            { id: 'people',  col: 1, row: 0, title: 'La tua gente', subject: 'L\'Ispettore',
+              quote: '«Ho scelto di guardare le persone, non solo i timbri.»',
+              hint: 'Un giorno arriverà qualcuno che implora pietà. Ascolta la sua storia e scegli col cuore.',
+              eventDay: 2 },
+            { id: 'law',     col: 2, row: 0, title: 'La legge', subject: 'Il Coniuge',
+              quote: '«L\'ordine protegge la nostra porta quando fuori infuria la bufera.»',
+              hint: 'Il giorno 17 un uomo pericoloso tenterà di passare. Non lasciartelo sfuggire.',
+              eventDay: 17 },
+            { id: 'secret',  col: 0, row: 1, title: 'Il segreto', subject: 'Il Figlio',
+              quote: '«Papà, un giorno mi racconterai cosa succede davvero al confine?»',
+              hint: 'Il giorno 9 qualcuno porterà un messaggio nascosto. Chiudi un occhio, se osi.',
+              eventDay: 9 },
+            { id: 'courage', col: 1, row: 1, title: 'Il coraggio', subject: 'La Figlia',
+              quote: '«Non aver paura del buio, papà. Noi sappiamo chi sei.»',
+              hint: 'Rifiuta una tangente o un favore proposto in segreto alla tua garitta.',
+              eventDay: null },
+            { id: 'home',    col: 2, row: 1, title: 'Il ritorno a casa', subject: 'Il Cane',
+              quote: '«Bentornato a casa, ispettore. L\'inverno è finalmente finito.»',
+              hint: 'Resisti fino alla fine dei venti giorni senza farti licenziare né subire il game over.',
+              eventDay: null }
+        ];
+
+        // --- Photo data: stored in GAME_STATE.photoUnlocked (per-playthrough) ---
+        function countUnlockedPhoto() {
+            const u = GAME_STATE.photoUnlocked || {};
+            return PHOTO_PIECES.filter(p => !!u[p.id]).length;
+        }
+
+        function unlockPhotoPiece(id) {
+            if (!GAME_STATE.photoUnlocked) GAME_STATE.photoUnlocked = {};
+            if (GAME_STATE.photoUnlocked[id]) return false;
+            GAME_STATE.photoUnlocked[id] = true;
+            if (!Array.isArray(GAME_STATE.photoEarnedToday)) GAME_STATE.photoEarnedToday = [];
+            if (!GAME_STATE.photoEarnedToday.includes(id)) GAME_STATE.photoEarnedToday.push(id);
+            updatePhotoHud();
+            return true;
+        }
+
+        // Determina se l'indizio di un pezzo è visibile:
+        // - pezzi senza eventDay: sempre visibili
+        // - pezzi con eventDay: visibili solo se il giorno corrente >= eventDay
+        //   E solo il prossimo pezzo evento non sbloccato è rivelato (sequenziale)
+        function isPieceHintVisible(piece) {
+            if (piece.eventDay === null) return true;
+            const day = GAME_STATE.day || 1;
+            if (day < piece.eventDay) return false;
+            // Mostra solo il prossimo pezzo-evento non sbloccato
+            const unlocked = GAME_STATE.photoUnlocked || {};
+            const eventPieces = PHOTO_PIECES.filter(p => p.eventDay !== null);
+            eventPieces.sort((a, b) => a.eventDay - b.eventDay);
+            for (const ep of eventPieces) {
+                if (!unlocked[ep.id]) {
+                    return ep.id === piece.id && day >= ep.eventDay;
+                }
+            }
+            return true; // tutti gli evento sbloccati
+        }
+
+        function toSepiaGray(hex) {
+            const c = hex.replace('#', '');
+            const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
+            const lum = Math.round(r * 0.299 + g * 0.587 + b * 0.114);
+            const sr = Math.min(255, Math.round(lum * 0.96 + 14));
+            const sg = Math.min(255, Math.round(lum * 0.88 + 8));
+            const sb = Math.min(255, Math.round(lum * 0.72));
+            return '#' + [sr, sg, sb].map(v => v.toString(16).padStart(2, '0')).join('');
+        }
+
+        function buildPhotoSceneRects(grayscale) {
+            let out = '';
+            const R = (x, y, w, h, f) => {
+                const col = grayscale ? toSepiaGray(f) : f;
+                out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`;
+            };
+            // Cielo invernale 96x64
+            R(0, 0, 96, 36, '#7da2b8');
+            R(0, 0, 96, 12, '#62879e');
+            // Nuvole pixel
+            R(6, 5, 12, 3, '#dce6ec'); R(9, 3, 6, 2, '#dce6ec');
+            R(72, 6, 16, 3, '#dce6ec'); R(76, 4, 8, 2, '#dce6ec');
+            // Neve a terra + sentiero
+            R(0, 34, 96, 30, '#e5e7eb');
+            R(0, 34, 96, 3, '#cbd5e1');
+            R(38, 36, 20, 28, '#9ca3af');
+            R(40, 38, 16, 26, '#b8b2a6');
+            // Alberi sfondo
+            R(2, 16, 8, 18, '#2d4a36'); R(4, 12, 4, 4, '#2d4a36'); R(5, 34, 2, 4, '#4a3222');
+            R(86, 18, 8, 16, '#2d4a36'); R(88, 14, 4, 4, '#2d4a36'); R(89, 34, 2, 4, '#4a3222');
+            // Casa centrale (x 14..82)
+            R(20, 14, 56, 22, '#784c2a'); // pareti legno
+            R(20, 14, 56, 2, '#5c381d');
+            for (let y = 18; y <= 32; y += 4) R(20, y, 56, 1, '#633d20');
+            // Tetto spiovente con neve
+            R(16, 12, 64, 3, '#4b2c17');
+            R(22, 9, 52, 3, '#5c381d');
+            R(30, 6, 36, 3, '#4b2c17');
+            R(16, 11, 64, 1, '#f1f5f9');
+            R(22, 8, 52, 1, '#f1f5f9');
+            R(30, 5, 36, 1, '#f1f5f9');
+            // Comignolo + fumo (col 0)
+            R(24, 3, 5, 6, '#7f1d1d');
+            R(25, 0, 3, 2, '#cbd5e1'); R(27, 2, 2, 1, '#cbd5e1');
+            // Porta centrale (col 1)
+            R(43, 18, 10, 18, '#3b2110');
+            R(44, 19, 8, 17, '#543018');
+            R(50, 27, 1, 2, '#fbbf24');
+            // Finestre illuminate (col 0 e col 2)
+            R(24, 20, 8, 7, '#29170b'); R(25, 21, 6, 5, '#fbbf24'); R(28, 21, 1, 5, '#29170b'); R(25, 23, 6, 1, '#29170b');
+            R(64, 20, 8, 7, '#29170b'); R(65, 21, 6, 5, '#fbbf24'); R(68, 21, 1, 5, '#29170b'); R(65, 23, 6, 1, '#29170b');
+            // Staccionata (y 34..42)
+            for (let x = 2; x < 34; x += 5) { R(x, 35, 2, 7, '#926239'); }
+            R(0, 37, 35, 1, '#784c2a'); R(0, 40, 35, 1, '#784c2a');
+            for (let x = 62; x < 94; x += 5) { R(x, 35, 2, 7, '#926239'); }
+            R(61, 37, 35, 1, '#784c2a'); R(61, 40, 35, 1, '#784c2a');
+
+            // 1. NONNO (col 0, row 0 — x 10..21, y 14..31)
+            R(13, 13, 6, 3, '#57534e'); // colbacco
+            R(14, 16, 4, 4, '#e6b89c'); // viso
+            R(14, 19, 4, 3, '#f3f4f6'); // barba bianca
+            R(12, 22, 8, 7, '#6b4423'); // cappotto
+            R(13, 29, 2, 2, '#1c1917'); R(17, 29, 2, 2, '#1c1917'); // stivali
+            R(21, 20, 1, 11, '#3b2110'); // bastone
+
+            // 2. ISPETTORE / GIOCATORE (col 1, row 0 — x 43..53, y 12..31)
+            R(45, 12, 6, 2, '#1e3a29'); R(44, 14, 8, 1, '#111827'); // berretto
+            R(47, 12, 2, 1, '#dc2626'); // stella
+            R(45, 15, 6, 4, '#dfb195'); // viso
+            R(43, 19, 10, 9, '#1e3a29'); // cappotto verde
+            R(47, 21, 2, 1, '#fbbf24'); R(47, 24, 2, 1, '#fbbf24'); // bottoni
+            R(44, 28, 3, 3, '#111827'); R(49, 28, 3, 3, '#111827'); // stivali
+
+            // 3. CONIGE (col 2, row 0 — x 73..83, y 14..31)
+            R(75, 14, 6, 3, '#5c381d'); // capelli
+            R(76, 16, 4, 4, '#ecc3a8'); // viso
+            R(74, 20, 8, 5, '#991b1b'); // scialle caldo
+            R(74, 25, 8, 4, '#3f2e4a'); // gonna
+            R(75, 29, 2, 2, '#1c1917'); R(79, 29, 2, 2, '#1c1917'); // scarpe
+
+            // 4. FIGLIO (col 0, row 1 — x 14..23, y 40..58)
+            R(16, 40, 5, 2, '#1d4ed8'); // berretto blu
+            R(16, 42, 5, 4, '#ecc3a8'); // viso
+            R(15, 46, 7, 1, '#dc2626'); // sciarpa rossa
+            R(15, 47, 7, 7, '#1e40af'); // cappottino blu
+            R(16, 54, 2, 4, '#1c1917'); R(19, 54, 2, 4, '#1c1917'); // scarpe
+            R(22, 48, 3, 2, '#b91c1c'); // aeroplanino legno
+
+            // 5. FIGLIA (col 1, row 1 — x 43..52, y 41..58)
+            R(45, 41, 5, 2, '#eab308'); // capelli
+            R(44, 43, 1, 4, '#eab308'); R(50, 43, 1, 4, '#eab308'); // trecce
+            R(44, 44, 1, 1, '#ef4444'); R(50, 44, 1, 1, '#ef4444'); // fiocchi
+            R(45, 43, 5, 4, '#f1cbb5'); // viso
+            R(44, 47, 7, 7, '#15803d'); // vestitino verde
+            R(45, 54, 2, 4, '#451a03'); R(48, 54, 2, 4, '#451a03'); // scarpe
+            R(51, 49, 2, 2, '#fde047'); // mazzolino fiori
+
+            // 6. CANE (col 2, row 1 — x 70..84, y 45..58)
+            R(71, 49, 9, 5, '#92400e'); // corpo marrone
+            R(78, 45, 5, 5, '#b45309'); // testa
+            R(78, 45, 2, 3, '#451a03'); // orecchio
+            R(82, 47, 2, 2, '#1c1917'); // tartufo
+            R(77, 49, 3, 1, '#dc2626'); // collare rosso
+            R(70, 46, 2, 3, '#92400e'); // coda alzata
+            R(72, 54, 2, 4, '#78350f'); R(78, 54, 2, 4, '#78350f'); // zampe
+            R(84, 56, 4, 2, '#9ca3af'); // ciotola
+            return out;
+        }
+
+        function renderMissingPieceSVG(piece) {
+            return `<svg viewBox="0 0 32 32" class="w-full h-full block" shape-rendering="crispEdges" style="image-rendering:pixelated">
+                <rect x="0" y="0" width="32" height="32" fill="#292524"/>
+                <rect x="1" y="1" width="30" height="30" fill="#1c1917"/>
+                <rect x="12" y="8" width="8" height="2" fill="#78716c"/>
+                <rect x="18" y="10" width="2" height="4" fill="#78716c"/>
+                <rect x="14" y="14" width="4" height="2" fill="#78716c"/>
+                <rect x="14" y="16" width="2" height="3" fill="#78716c"/>
+                <rect x="14" y="21" width="2" height="2" fill="#78716c"/>
+            </svg>`;
+        }
+
+        function renderPieceSVG(piece, grayscale) {
+            const vx = piece.col * 32, vy = piece.row * 32;
+            return `<svg viewBox="${vx} ${vy} 32 32" class="w-full h-full block" shape-rendering="crispEdges" style="image-rendering:pixelated">${buildPhotoSceneRects(grayscale)}</svg>`;
+        }
+
+        function updatePhotoHud() {
+            const count = countUnlockedPhoto();
+            const hud = gid('photoHudCount');
+            if (hud) hud.textContent = `${count}/6`;
+            const menuCnt = gid('menuPhotoCount');
+            if (menuCnt) menuCnt.textContent = `${count}/6`;
+        }
+
+        function openPhotoModal() {
+            const unlocked = GAME_STATE.photoUnlocked || {};
+            const count = countUnlockedPhoto();
+            gid('photoModalCount').textContent = `FOTO: ${count}/6`;
+
+            const frame = gid('photoModalFrame');
+            const gridWrap = gid('photoGridWrap');
+            const completeBanner = gid('photoCompleteBanner');
+            if (count === 6) {
+                frame.className = 'w-full max-w-lg bg-stone-900 border-4 border-amber-400 rounded-xl shadow-[0_0_25px_rgba(251,191,36,0.45)] p-5 space-y-3.5 text-center';
+                gridWrap.className = 'bg-stone-950 border-4 border-amber-400 rounded-lg p-2 shadow-inner';
+                completeBanner.classList.remove('hidden');
+            } else {
+                frame.className = 'w-full max-w-lg bg-stone-900 border-4 border-amber-700 rounded-xl shadow-2xl p-5 space-y-3.5 text-center';
+                gridWrap.className = 'bg-stone-950 border-4 border-stone-700 rounded-lg p-2 shadow-inner';
+                completeBanner.classList.add('hidden');
+            }
+
+            const grid = gid('photoGrid');
+            grid.innerHTML = '';
+            PHOTO_PIECES.forEach(piece => {
+                const owned = !!unlocked[piece.id];
+                const hintVisible = owned || isPieceHintVisible(piece);
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.className = 'relative aspect-square w-full overflow-hidden cursor-pointer focus:outline-none ' + (owned ? 'hover:brightness-110' : 'opacity-80 hover:opacity-100');
+                cell.innerHTML = owned ? renderPieceSVG(piece, false) : renderMissingPieceSVG(piece);
+                const showInfo = () => {
+                    if (owned) {
+                        gid('photoHintTitle').textContent = `✔ ${piece.title.toUpperCase()} (${piece.subject.toUpperCase()})`;
+                        gid('photoHintText').textContent = piece.quote;
+                    } else if (hintVisible) {
+                        gid('photoHintTitle').textContent = `🔒 FRAMMENTO MANCANTE`;
+                        gid('photoHintText').textContent = `Indizio: ${piece.hint}`;
+                    } else {
+                        gid('photoHintTitle').textContent = `🔒 FRAMMENTO MANCANTE`;
+                        gid('photoHintText').textContent = `Questo pezzo si rivelerà più avanti nella campagna...`;
+                    }
+                };
+                cell.addEventListener('mouseenter', showInfo);
+                cell.addEventListener('click', showInfo);
+                grid.appendChild(cell);
+            });
+
+            gid('photoHintTitle').textContent = count === 6 ? '★ TUTTI I PEZZI RACCOLTI' : 'PASSA O TOCCA UN PEZZO';
+            gid('photoHintText').textContent = count === 6 ? 'Tocca un riquadro per rileggere le parole di casa.' : 'Ricostruisci la vecchia foto strappata compiendo scelte diverse al valico.';
+            gid('photoModal').classList.remove('hidden');
+            sounds.playPaper();
+        }
+
+        function closePhotoModal() {
+            gid('photoModal').classList.add('hidden');
+        }
+
+        let _revealTimer = null;
+        let _typeTimer = null;
+
+        function runPhotoRevealQueue(earnedIds, onDone) {
+            if (!Array.isArray(earnedIds) || !earnedIds.length) { onDone(); return; }
+            const unlocked = GAME_STATE.photoUnlocked || {};
+            const queue = earnedIds.map(id => PHOTO_PIECES.find(p => p.id === id)).filter(Boolean);
+            if (!queue.length) { onDone(); return; }
+
+            // I pezzi appena guadagnati vengono mostrati uno alla volta; gli altri già posseduti restano a colori
+            const revealedSoFar = new Set(Object.keys(unlocked).filter(k => !earnedIds.includes(k)));
+            let idx = 0;
+
+            const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const modal = gid('photoRevealModal');
+            const frame = gid('photoRevealFrame');
+            const flash = gid('photoRevealFlash');
+            const grid = gid('photoRevealGrid');
+            const quoteEl = gid('photoRevealQuote');
+            const titleEl = gid('photoRevealTitle');
+            const counterEl = gid('photoRevealCounter');
+            const contBtn = gid('photoRevealContinueBtn');
+            const skipBtn = gid('photoRevealSkipBtn');
+
+            const clearTimers = () => {
+                if (_revealTimer) { clearInterval(_revealTimer); _revealTimer = null; }
+                if (_typeTimer) { clearInterval(_typeTimer); _typeTimer = null; }
+            };
+
+            const finishAll = () => {
+                clearTimers();
+                modal.classList.add('hidden');
+                GAME_STATE.photoEarnedToday = [];
+                onDone();
+            };
+
+            const showStep = () => {
+                clearTimers();
+                if (idx >= queue.length) { finishAll(); return; }
+                const piece = queue[idx];
+                counterEl.textContent = `${idx + 1} / ${queue.length}`;
+                titleEl.textContent = `${piece.title.toUpperCase()} — ${piece.subject.toUpperCase()}`;
+                quoteEl.textContent = '';
+                flash.classList.add('hidden');
+                flash.classList.remove('photo-gold-flash');
+                frame.classList.remove('photo-reveal-shake');
+
+                grid.innerHTML = '';
+                let clipRect = null;
+                PHOTO_PIECES.forEach(p => {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'relative aspect-square w-full overflow-hidden';
+                    if (p.id === piece.id) {
+                        const vx = p.col * 32, vy = p.row * 32;
+                        const colorRects = buildPhotoSceneRects(false);
+                        const graySvg = renderMissingPieceSVG(p);
+                        wrap.innerHTML = `${graySvg}<svg viewBox="${vx} ${vy} 32 32" class="absolute inset-0 w-full h-full block" shape-rendering="crispEdges" style="image-rendering:pixelated"><defs><clipPath id="kpRevealClip"><rect id="kpRevealRect" x="${vx}" y="${vy}" width="${reducedMotion ? 32 : 0}" height="32"/></clipPath></defs><g clip-path="url(#kpRevealClip)">${colorRects}</g></svg>`;
+                        clipRect = wrap.querySelector('#kpRevealRect');
+                    } else if (revealedSoFar.has(p.id)) {
+                        wrap.innerHTML = renderPieceSVG(p, false);
+                    } else {
+                        wrap.innerHTML = renderPieceSVG(p, true);
+                    }
+                    grid.appendChild(wrap);
+                });
+
+                revealedSoFar.add(piece.id);
+                modal.classList.remove('hidden');
+
+                const startTypewriter = () => {
+                    if (reducedMotion) {
+                        quoteEl.textContent = piece.quote;
+                        return;
+                    }
+                    let cIdx = 0;
+                    _typeTimer = setInterval(() => {
+                        cIdx++;
+                        quoteEl.textContent = piece.quote.slice(0, cIdx);
+                        if (cIdx % 3 === 0) sounds.speakBlip();
+                        if (cIdx >= piece.quote.length) {
+                            clearInterval(_typeTimer);
+                            _typeTimer = null;
+                        }
+                    }, 28);
+                };
+
+                if (reducedMotion) {
+                    sounds.playChime();
+                    startTypewriter();
+                    return;
+                }
+
+                // Tremolio iniziale + suono carta
+                void frame.offsetWidth;
+                frame.classList.add('photo-reveal-shake');
+                sounds.playPaper();
+
+                // Onda di colore a scatti pixelati: 16 step x 2px = 32px in ~2 secondi (125ms ciascuno)
+                let step = 0;
+                _revealTimer = setInterval(() => {
+                    step++;
+                    if (clipRect) clipRect.setAttribute('width', String(step * 2));
+                    if (step >= 16) {
+                        clearInterval(_revealTimer);
+                        _revealTimer = null;
+                        flash.classList.remove('hidden');
+                        void flash.offsetWidth;
+                        flash.classList.add('photo-gold-flash');
+                        sounds.playChime();
+                        startTypewriter();
+                    }
+                }, 125);
+            };
+
+            contBtn.onclick = () => { idx++; showStep(); };
+            skipBtn.onclick = finishAll;
+            showStep();
         }
 
         function clampStat(v) { return Math.max(0, Math.min(100, v)); }
@@ -1493,6 +2286,9 @@
                     break;
                 }
             }
+            if (ch.courage) {
+                unlockPhotoPiece('courage');
+            }
             if (t) t.encounterDone = true;
             encounterLeaves = !!ch.leaves;
             gid('encChoices').classList.add('hidden');
@@ -1510,6 +2306,7 @@
         function dismissCurrentTraveler() {
             DOM.travelerContainer.classList.add('translate-y-full', 'opacity-0');
             hideDocuments();
+            resetInterrogationUI(null);
             GAME_STATE.travelerIndex++;
             GAME_STATE.currentTraveler = null;
             updateMainActionButtonState();
@@ -1775,6 +2572,10 @@
             askReasonBtn: document.getElementById('askReasonBtn'),
             askDurationBtn: document.getElementById('askDurationBtn'),
             askOriginBtn: document.getElementById('askOriginBtn'),
+            askExtraBtn: document.getElementById('askExtraBtn'),
+            interrogationLog: document.getElementById('interrogationLog'),
+            verbaleCount: document.getElementById('verbaleCount'),
+            photoBtn: document.getElementById('photoBtn'),
             stampApproveBtn: document.getElementById('stampApproveBtn'),
             stampDenyBtn: document.getElementById('stampDenyBtn'),
             prevPageBtn: document.getElementById('prevPageBtn'),
@@ -2878,10 +3679,11 @@
                 });
             }
 
-            // Viaggiatori speciali: il disertore (giorno 17, sicuro) e gli incontri con oggetto
+            // Viaggiatori speciali: il disertore (giorno 17, sicuro), incontri e dilemmi etici
             GAME_STATE.deserter = null;
             injectDeserter(queue);
             injectEncounter(queue);
+            injectEthicalCase(queue);
 
             return queue;
         }
@@ -3029,6 +3831,7 @@
             DOM.travelerContainer.classList.remove('translate-y-full', 'opacity-0');
 
             setupTravelerDocuments(t);
+            resetInterrogationUI(t);
             if (t.encounter && !t.encounterDone) showEncounterItem(t);
             speakDialogue(`"${t.dialogue}"`);
 
@@ -3036,17 +3839,100 @@
             sounds.playPaper();
         }
 
+        function renderInterrogationLog() {
+            if (!DOM.interrogationLog) return;
+            const entries = GAME_STATE.interrogationEntries || [];
+            if (DOM.verbaleCount) DOM.verbaleCount.textContent = `${entries.length} ${entries.length === 1 ? 'nota' : 'note'}`;
+            if (!entries.length) {
+                DOM.interrogationLog.innerHTML = '<div class="text-stone-500 italic">Nessuna domanda registrata.</div>';
+                return;
+            }
+            DOM.interrogationLog.innerHTML = entries.map(e =>
+                `<div class="border-b border-stone-800 pb-0.5"><span class="text-amber-400 font-bold">${escHtml(e.q)}:</span> <span class="text-stone-200">${escHtml(e.a)}</span></div>`
+            ).join('');
+            DOM.interrogationLog.scrollTop = DOM.interrogationLog.scrollHeight;
+        }
+
+        function resetInterrogationUI(t) {
+            GAME_STATE.askedQuestions = {};
+            GAME_STATE.interrogationEntries = [];
+            const btns = [
+                [DOM.askOriginBtn, '+1m'],
+                [DOM.askDurationBtn, '+1m'],
+                [DOM.askReasonBtn, '+1m'],
+                [DOM.askExtraBtn, '+1m']
+            ];
+            btns.forEach(([btn, meta]) => {
+                if (!btn) return;
+                btn.classList.remove('ask-btn-used', 'ask-btn-flash');
+                const m = btn.querySelector('[data-ask-meta]');
+                if (m) m.textContent = meta;
+            });
+            if (DOM.askExtraBtn) {
+                const hasExtra = !!(t && t.ethicalCase);
+                DOM.askExtraBtn.classList.toggle('hidden', !hasExtra);
+                DOM.askExtraBtn.classList.toggle('animate-pulse', hasExtra);
+            }
+            renderInterrogationLog();
+        }
+
         function interrogate(topic) {
             if (!GAME_STATE.currentTraveler) return;
             const t = GAME_STATE.currentTraveler;
+            if (topic === 'EXTRA' && !t.ethicalCase) return;
 
-            if (topic === 'REASON') {
-                speakDialogue(`"Il motivo del mio viaggio è ${t.permitReason.toLowerCase()}."`);
+            const labels = {
+                ORIGIN: 'Provenienza',
+                DURATION: 'Durata',
+                REASON: 'Motivo',
+                EXTRA: 'Cosa succede?'
+            };
+            const btnMap = {
+                ORIGIN: DOM.askOriginBtn,
+                DURATION: DOM.askDurationBtn,
+                REASON: DOM.askReasonBtn,
+                EXTRA: DOM.askExtraBtn
+            };
+
+            let answer = '';
+            if (t.ethicalCase && t.ethicalCase.answers && t.ethicalCase.answers[topic]) {
+                const fnOrStr = t.ethicalCase.answers[topic];
+                answer = typeof fnOrStr === 'function' ? fnOrStr() : fnOrStr;
+            } else if (topic === 'REASON') {
+                answer = `Il motivo del mio viaggio è ${t.permitReason.toLowerCase()}.`;
             } else if (topic === 'DURATION') {
-                speakDialogue(`"Resterò per ${t.permitDuration} giorni."`);
+                answer = `Resterò per ${t.permitDuration} giorni.`;
             } else if (topic === 'ORIGIN') {
-                speakDialogue(`"Provengo da ${t.permitOrigin} (${t.passportNation})."`);
+                answer = `Provengo da ${t.permitOrigin} (${t.passportNation}).`;
             }
+
+            if (!answer) return;
+
+            const alreadyAsked = !!(GAME_STATE.askedQuestions && GAME_STATE.askedQuestions[topic]);
+            if (!alreadyAsked) {
+                GAME_STATE.askedQuestions[topic] = true;
+                GAME_STATE.timeMinutes += 1;
+                updateClockDisplay();
+                GAME_STATE.interrogationEntries.push({ q: labels[topic] || topic, a: answer });
+                renderInterrogationLog();
+
+                const btn = btnMap[topic];
+                if (btn) {
+                    btn.classList.add('ask-btn-used', 'ask-btn-flash');
+                    btn.classList.remove('animate-pulse');
+                    const m = btn.querySelector('[data-ask-meta]');
+                    if (m) m.textContent = '✓';
+                    setTimeout(() => btn.classList.remove('ask-btn-flash'), 250);
+                }
+            } else {
+                const btn = btnMap[topic];
+                if (btn) {
+                    btn.classList.add('ask-btn-flash');
+                    setTimeout(() => btn.classList.remove('ask-btn-flash'), 200);
+                }
+            }
+
+            speakDialogue(`"${answer}"`);
         }
 
         function applyStamp(type) {
@@ -3077,6 +3963,9 @@
             const t = GAME_STATE.currentTraveler;
             const isApproved = (GAME_STATE.passportDecision === 'APPROVED');
             trackEvent(t, isApproved ? 'approve' : 'deny');
+            if (t.eventFlag === 'courier' && isApproved) {
+                unlockPhotoPiece('secret');
+            }
             const isCorrect = t.mustArrest ? false : (isApproved === t.shouldApprove);
             let favorPaid = 0;
             if (t.eventFlag === 'favor') {
@@ -3089,7 +3978,26 @@
                 GAME_STATE.resistanceRep = clampStat(GAME_STATE.resistanceRep + (isApproved ? 10 : -5));
             }
 
-            if (isCorrect) {
+            if (t.ethicalCase) {
+                const ec = t.ethicalCase;
+                if (!Array.isArray(GAME_STATE.ethicalHistory)) GAME_STATE.ethicalHistory = [];
+                GAME_STATE.ethicalHistory.push({ day: GAME_STATE.day, id: ec.id, title: ec.title, action: isApproved ? 'approve' : 'deny', isLie: !!ec.isLie });
+                if (isApproved) {
+                    sounds.playBuzzer();
+                    GAME_STATE.violations++;
+                    const fine = applyFine(ec.compassion.fine);
+                    GAME_STATE.ministryTrust = clampStat(GAME_STATE.ministryTrust + ec.compassion.trustDelta);
+                    GAME_STATE.resistanceRep = clampStat(GAME_STATE.resistanceRep + ec.compassion.repDelta);
+                    GAME_STATE.ethicalResultToday = ec.compassion.eodText;
+                    if (!ec.isLie) unlockPhotoPiece('people');
+                    showCitation(ec.isLie ? "⚠️ TRUFFA NON RILEVATA!" : "⚖️ SANZIONE COMPASSIONE", t.invalidReason, fine.amount, fine.nth);
+                } else {
+                    sounds.playChime();
+                    GAME_STATE.correctCountToday++;
+                    GAME_STATE.ethicalResultToday = ec.rigor.eodText;
+                    speakDialogue('"Me ne vado..."');
+                }
+            } else if (isCorrect) {
                 sounds.playChime();
                 GAME_STATE.correctCountToday++;
                 speakDialogue(isApproved ? '"Grazie ispettore! Gloria a Novograd!"' : '"Me ne vado..."');
@@ -3118,6 +4026,7 @@
 
             DOM.travelerContainer.classList.add('translate-y-full', 'opacity-0');
             hideDocuments();
+            resetInterrogationUI(null);
 
             GAME_STATE.travelerIndex++;
             GAME_STATE.currentTraveler = null;
@@ -3140,11 +4049,17 @@
 
             _processingAction = true;
             const t = GAME_STATE.currentTraveler;
-            const isJustified = !!(t.isWanted || t.mustArrest || t.isDeserter || t.eventFlag === 'courier');
+            const isJustified = !!(t.isWanted || t.mustArrest || t.isDeserter || t.eventFlag === 'courier' || (t.ethicalCase && t.ethicalCase.isLie));
             trackEvent(t, 'arrest');
             if (t.eventFlag === 'favor') {
                 GAME_STATE.ministryTrust = clampStat(GAME_STATE.ministryTrust + 10);
                 GAME_STATE.resistanceRep = clampStat(GAME_STATE.resistanceRep - 10);
+            }
+            if (t.ethicalCase) {
+                const ec = t.ethicalCase;
+                if (!Array.isArray(GAME_STATE.ethicalHistory)) GAME_STATE.ethicalHistory = [];
+                GAME_STATE.ethicalHistory.push({ day: GAME_STATE.day, id: ec.id, title: ec.title, action: 'arrest', isLie: !!ec.isLie });
+                GAME_STATE.ethicalResultToday = ec.rigor.eodText;
             }
 
             DOM.arrestBarsOverlay.classList.remove('hidden');
@@ -3156,6 +4071,7 @@
                 if (isJustified) {
                     sounds.playChime();
                     GAME_STATE.correctCountToday++;
+                    if (t.isDeserter) unlockPhotoPiece('law');
                     speakDialogue('"ARRESTO ESEGUITO!"');
                 } else {
                     sounds.playBuzzer();
@@ -3169,6 +4085,7 @@
 
                 DOM.travelerContainer.classList.add('translate-y-full', 'opacity-0');
                 hideDocuments();
+                resetInterrogationUI(null);
 
                 GAME_STATE.travelerIndex++;
                 GAME_STATE.currentTraveler = null;
@@ -3193,6 +4110,7 @@
             DOM.creditsText.textContent = `$${GAME_STATE.credits}`;
             hideDocuments();
             hideStamps();
+            resetInterrogationUI(null);
             const c = getCosts();
 
             // reset delle scelte di spesa a ogni sera (evita che una spunta "fantasma" falsi il saldo)
@@ -3210,7 +4128,21 @@
             const box = document.getElementById('eodEventBox');
             if (outcome) { document.getElementById('eodEventText').textContent = outcome; box.classList.remove('hidden'); }
             else box.classList.add('hidden');
+
+            const ethBox = gid('eodEthicalBox');
+            if (ethBox) {
+                if (GAME_STATE.ethicalResultToday) {
+                    gid('eodEthicalText').textContent = GAME_STATE.ethicalResultToday;
+                    ethBox.classList.remove('hidden');
+                } else {
+                    ethBox.classList.add('hidden');
+                }
+            }
             document.getElementById('eodStanding').textContent = '';
+
+            if (GAME_STATE.finesToday === 0 && GAME_STATE.correctCountToday > 0) {
+                unlockPhotoPiece('work');
+            }
 
             DOM.eodCorrectCount.textContent = GAME_STATE.correctCountToday;
             DOM.eodGrossSalary.textContent = `$${GAME_STATE.grossSalaryToday}`;
@@ -3299,19 +4231,35 @@
 
         function showBankruptcy() {
             DOM.endOfDayModal.classList.add('hidden');
-            DOM.gameOverTitle.textContent = "LICENZIATO ED ARRESTATO";
-            DOM.gameOverReason.textContent = "Sei andato in bancarotta e non sei stato in grado di sostenere i costi dell'alloggio statale.";
-            DOM.gameOverModal.classList.remove('hidden');
+            const show = () => {
+                DOM.gameOverTitle.textContent = "LICENZIATO ED ARRESTATO";
+                DOM.gameOverReason.textContent = "Sei andato in bancarotta e non sei stato in grado di sostenere i costi dell'alloggio statale.";
+                if (gid('gameOverPhotoBonus')) gid('gameOverPhotoBonus').classList.toggle('hidden', countUnlockedPhoto() < 6);
+                DOM.gameOverModal.classList.remove('hidden');
+            };
+            if (GAME_STATE.photoEarnedToday && GAME_STATE.photoEarnedToday.length) {
+                runPhotoRevealQueue(GAME_STATE.photoEarnedToday.slice(), show);
+            } else {
+                show();
+            }
         }
 
         function triggerFamilyDeathEnding() {
             DOM.endOfDayModal.classList.add('hidden');
             storage.remove('krasna_pass_save_v3.5');
-            DOM.gameOverTitle.textContent = "FINALE 5: NEGLIGENZA DI CURE";
-            DOM.gameOverReason.textContent = GAME_STATE.sonDead
-                ? "Dopo la morte di tuo figlio hai continuato a trascurare la casa: niente cibo, niente carbone. I vicini, allarmati dal silenzio, hanno avvisato il medico del quartiere operaio, lo stesso che aveva segnalato la malattia del bambino e chiesto invano le medicine. Nell'alloggio statale, gelido e senza provviste, non c'era più nessuno in vita. L'Ispettorato per il Decoro Familiare ha aperto un'inchiesta e, al valico, una vettura del Ministero ti ha atteso a fine turno: sei stato arrestato per negligenza di cure. Per il regime sei un funzionario che ha lasciato morire i propri cari mentre incassava lo stipendio."
-                : "Hai lasciato la tua famiglia senza cibo e senza riscaldamento per troppi giorni. I vicini hanno dato l'allarme e il medico del quartiere ha trovato l'alloggio statale gelido e senza provviste, con i tuoi cari ormai senza vita. L'Ispettorato per il Decoro Familiare ha aperto un'inchiesta e una vettura del Ministero ti ha atteso al valico: sei stato arrestato per negligenza di cure. Lo Stato non perdona un funzionario che lascia morire la propria famiglia.";
-            DOM.gameOverModal.classList.remove('hidden');
+            const show = () => {
+                DOM.gameOverTitle.textContent = "FINALE 5: NEGLIGENZA DI CURE";
+                DOM.gameOverReason.textContent = GAME_STATE.sonDead
+                    ? "Dopo la morte di tuo figlio hai continuato a trascurare la casa: niente cibo, niente carbone. I vicini, allarmati dal silenzio, hanno avvisato il medico del quartiere operaio, lo stesso che aveva segnalato la malattia del bambino e chiesto invano le medicine. Nell'alloggio statale, gelido e senza provviste, non c'era più nessuno in vita. L'Ispettorato per il Decoro Familiare ha aperto un'inchiesta e, al valico, una vettura del Ministero ti ha atteso a fine turno: sei stato arrestato per negligenza di cure. Per il regime sei un funzionario che ha lasciato morire i propri cari mentre incassava lo stipendio."
+                    : "Hai lasciato la tua famiglia senza cibo e senza riscaldamento per troppi giorni. I vicini hanno dato l'allarme e il medico del quartiere ha trovato l'alloggio statale gelido e senza provviste, con i tuoi cari ormai senza vita. L'Ispettorato per il Decoro Familiare ha aperto un'inchiesta e una vettura del Ministero ti ha atteso al valico: sei stato arrestato per negligenza di cure. Lo Stato non perdona un funzionario che lascia morire la propria famiglia.";
+                if (gid('gameOverPhotoBonus')) gid('gameOverPhotoBonus').classList.toggle('hidden', countUnlockedPhoto() < 6);
+                DOM.gameOverModal.classList.remove('hidden');
+            };
+            if (GAME_STATE.photoEarnedToday && GAME_STATE.photoEarnedToday.length) {
+                runPhotoRevealQueue(GAME_STATE.photoEarnedToday.slice(), show);
+            } else {
+                show();
+            }
         }
 
         // Epilogo sulla famiglia, comune a tutti i finali dopo il giorno 20
@@ -3331,7 +4279,7 @@
 
         function triggerBranchingEnding() {
             DOM.endOfDayModal.classList.add('hidden');
-            DOM.gameOverModal.classList.remove('hidden');
+            unlockPhotoPiece('home');
 
             const S = GAME_STATE;
             const perDay = S.violations / 20; // errori medi per giorno sui 20 giorni di campagna
@@ -3381,8 +4329,17 @@
                     familyEpilogue('martyr');
             }
 
-            DOM.gameOverTitle.textContent = title;
-            DOM.gameOverReason.textContent = body;
+            const showEndingModal = () => {
+                DOM.gameOverTitle.textContent = title;
+                DOM.gameOverReason.textContent = body;
+                if (gid('gameOverPhotoBonus')) gid('gameOverPhotoBonus').classList.toggle('hidden', countUnlockedPhoto() < 6);
+                DOM.gameOverModal.classList.remove('hidden');
+            };
+            if (GAME_STATE.photoEarnedToday && GAME_STATE.photoEarnedToday.length) {
+                runPhotoRevealQueue(GAME_STATE.photoEarnedToday.slice(), showEndingModal);
+            } else {
+                showEndingModal();
+            }
         }
 
         function saveGame() {
@@ -3397,7 +4354,11 @@
                     sonDead: !!GAME_STATE.sonDead,
                     sonUntreatedDays: GAME_STATE.sonUntreatedDays,
                     familyHealth: GAME_STATE.familyHealth,
-                    lastEncDay: GAME_STATE.lastEncDay
+                    lastEncDay: GAME_STATE.lastEncDay,
+                    lastEthicalDay: GAME_STATE.lastEthicalDay,
+                    usedEthicalIds: Array.isArray(GAME_STATE.usedEthicalIds) ? GAME_STATE.usedEthicalIds : [],
+                    ethicalHistory: Array.isArray(GAME_STATE.ethicalHistory) ? GAME_STATE.ethicalHistory : [],
+                    photoUnlocked: GAME_STATE.photoUnlocked || {}
                 };
                 const json = JSON.stringify(data);
                 const signed = JSON.stringify({ d: json, h: _hmac(json) });
@@ -3554,6 +4515,12 @@
             GAME_STATE.lastEventId = null;
             GAME_STATE.lastFiller = -1;
             GAME_STATE.lastEncDay = -9;
+            GAME_STATE.lastEthicalDay = -9;
+            GAME_STATE.usedEthicalIds = [];
+            GAME_STATE.ethicalHistory = [];
+            GAME_STATE.ethicalResultToday = null;
+            GAME_STATE.photoEarnedToday = [];
+            GAME_STATE.photoUnlocked = {};
             saveGame();
             DOM.mainMenuScreen.classList.add('hidden');
             startDay(1);
@@ -3573,6 +4540,10 @@
                 GAME_STATE.familyHealth = (typeof saved.familyHealth === 'number') ? saved.familyHealth : 100;
                 GAME_STATE.familyDead = false;
                 GAME_STATE.lastEncDay = (typeof saved.lastEncDay === 'number') ? saved.lastEncDay : -9;
+                GAME_STATE.lastEthicalDay = (typeof saved.lastEthicalDay === 'number') ? saved.lastEthicalDay : -9;
+                GAME_STATE.usedEthicalIds = Array.isArray(saved.usedEthicalIds) ? saved.usedEthicalIds : [];
+                GAME_STATE.ethicalHistory = Array.isArray(saved.ethicalHistory) ? saved.ethicalHistory : [];
+                GAME_STATE.photoUnlocked = (saved.photoUnlocked && typeof saved.photoUnlocked === 'object') ? saved.photoUnlocked : {};
             }
             DOM.mainMenuScreen.classList.add('hidden');
             startDay(GAME_STATE.day);
@@ -3592,6 +4563,9 @@
             GAME_STATE.dayEnded = false;
             GAME_STATE.encToday = 0;
             GAME_STATE.deserter = null;
+            GAME_STATE.ethicalResultToday = null;
+            GAME_STATE.photoEarnedToday = [];
+            resetInterrogationUI(null);
             GAME_STATE.minutesPerTraveler = (GAME_STATE.todayEvent && GAME_STATE.todayEvent.id === 'blizzard') ? 60 : 45;
             GAME_STATE.timeMinutes = 540;
             GAME_STATE.travelerIndex = 0;
@@ -3691,6 +4665,12 @@
             DOM.askReasonBtn.onclick = () => interrogate('REASON');
             DOM.askDurationBtn.onclick = () => interrogate('DURATION');
             DOM.askOriginBtn.onclick = () => interrogate('ORIGIN');
+            if (DOM.askExtraBtn) DOM.askExtraBtn.onclick = () => interrogate('EXTRA');
+
+            if (DOM.photoBtn) DOM.photoBtn.onclick = openPhotoModal;
+            if (gid('menuPhotoBtn')) gid('menuPhotoBtn').onclick = openPhotoModal;
+            if (gid('closePhotoBtn')) gid('closePhotoBtn').onclick = closePhotoModal;
+            if (gid('photoModal')) gid('photoModal').addEventListener('click', (e) => { if (e.target === gid('photoModal')) closePhotoModal(); });
 
             DOM.stampApproveBtn.onclick = () => applyStamp('APPROVED');
             DOM.stampDenyBtn.onclick = () => applyStamp('DENIED');
@@ -3725,11 +4705,18 @@
                 }
 
                 DOM.endOfDayModal.classList.add('hidden');
-                startDay(GAME_STATE.day + 1);
-                if (out.sonDies) {
-                    showCitation("💔 TUO FIGLIO È MORTO",
-                        "Senza le medicine, la febbre ha avuto la meglio. Il medico del quartiere non ha potuto fare nulla. La tua famiglia è distrutta: la salute di chi resta è crollata al 10%. Se trascuri ancora cibo e riscaldamento, nessuno di loro sopravvivrà all'inverno.",
-                        null);
+                const goNext = () => {
+                    startDay(GAME_STATE.day + 1);
+                    if (out.sonDies) {
+                        showCitation("💔 TUO FIGLIO È MORTO",
+                            "Senza le medicine, la febbre ha avuto la meglio. Il medico del quartiere non ha potuto fare nulla. La tua famiglia è distrutta: la salute di chi resta è crollata al 10%. Se trascuri ancora cibo e riscaldamento, nessuno di loro sopravvivrà all'inverno.",
+                            null);
+                    }
+                };
+                if (GAME_STATE.photoEarnedToday && GAME_STATE.photoEarnedToday.length) {
+                    runPhotoRevealQueue(GAME_STATE.photoEarnedToday.slice(), goNext);
+                } else {
+                    goNext();
                 }
             };
 
@@ -3823,6 +4810,8 @@
                     return;
                 }
                 if (e.key === 'Escape') {
+                    if (gid('photoRevealModal') && !gid('photoRevealModal').classList.contains('hidden')) { gid('photoRevealSkipBtn').click(); return; }
+                    if (gid('photoModal') && !gid('photoModal').classList.contains('hidden')) { closePhotoModal(); return; }
                     if (!volPanel.classList.contains('hidden')) { closeVolume(); return; }
                     if (!creditsModal.classList.contains('hidden')) { creditsModal.classList.add('hidden'); return; }
                     if (!tutModal.classList.contains('hidden')) { if (tutorialDone()) closeTutorial(); return; }
@@ -3833,6 +4822,21 @@
                         DOM.gameOverModal.classList.contains('hidden')) {
                         openPauseMenu();
                     }
+                    return;
+                }
+                // Scorciatoie tastiera 1-4 per le domande dell'interfono
+                if (GAME_STATE.currentTraveler &&
+                    DOM.mainMenuScreen.classList.contains('hidden') &&
+                    DOM.pauseMenuScreen.classList.contains('hidden') &&
+                    DOM.newspaperModal.classList.contains('hidden') &&
+                    DOM.endOfDayModal.classList.contains('hidden') &&
+                    DOM.gameOverModal.classList.contains('hidden') &&
+                    (!gid('photoModal') || gid('photoModal').classList.contains('hidden')) &&
+                    (!gid('encounterModal') || gid('encounterModal').classList.contains('hidden'))) {
+                    if (e.key === '1') interrogate('ORIGIN');
+                    else if (e.key === '2') interrogate('DURATION');
+                    else if (e.key === '3') interrogate('REASON');
+                    else if (e.key === '4') interrogate('EXTRA');
                 }
             });
 
@@ -3860,6 +4864,7 @@
             bindEvents();
             hideDocuments();
             hideStamps();
+            updatePhotoHud();
             updateMenuButtons();
         }
 
