@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Ispettore di Confine: Krasna Pass 1840",
   "main": "index.html",
-  "node-remote": "file://*",
+  "node-remote": "file:///*",
   "chromium-args": "--disable-devtools",
   "window": {
     "title": "Ispettore di Confine: Krasna Pass 1840",
