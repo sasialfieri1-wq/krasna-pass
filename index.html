@@ -6,7 +6,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="game-version" content="5.0">
+    <meta name="game-version" content="5.1">
     <script>
     // Bootstrap aggiornamenti (solo app desktop NW.js): se esiste una versione piu' recente scaricata, la usa al posto di questa.
     (function () {
@@ -721,12 +721,9 @@
                 <button id="menuContinueBtn" class="w-full bg-amber-800 hover:bg-amber-700 active:bg-amber-900 text-amber-100 font-pixel text-xl py-2.5 rounded-lg border-2 border-amber-500 shadow-xl transition transform hover:scale-[1.01] cursor-pointer uppercase">
                     📁 CONTINUA PARTITA
                 </button>
-                <div class="grid grid-cols-2 gap-2 pt-0.5">
+                <div class="grid grid-cols-3 gap-2 pt-0.5">
                     <button id="menuTutorialBtn" type="button" class="bg-stone-800 hover:bg-stone-700 text-emerald-300 font-pixel text-lg py-2 rounded-lg border-2 border-emerald-700 transition cursor-pointer uppercase">
                         📘 TUTORIAL
-                    </button>
-                    <button id="menuPhotoBtn" type="button" class="bg-stone-800 hover:bg-stone-700 text-amber-200 font-pixel text-lg py-2 rounded-lg border-2 border-amber-600 transition cursor-pointer uppercase">
-                        📷 FOTO (<span id="menuPhotoCount">0/6</span>)
                     </button>
                     <button id="menuVolumeBtn" type="button" class="bg-stone-800 hover:bg-stone-700 text-amber-300 font-pixel text-lg py-2 rounded-lg border-2 border-amber-700 transition cursor-pointer uppercase">
                         🔊 VOLUMI
@@ -2034,8 +2031,6 @@
             const count = countUnlockedPhoto();
             const hud = gid('photoHudCount');
             if (hud) hud.textContent = `${count}/6`;
-            const menuCnt = gid('menuPhotoCount');
-            if (menuCnt) menuCnt.textContent = `${count}/6`;
         }
 
         function openPhotoModal() {
@@ -4668,7 +4663,6 @@
             if (DOM.askExtraBtn) DOM.askExtraBtn.onclick = () => interrogate('EXTRA');
 
             if (DOM.photoBtn) DOM.photoBtn.onclick = openPhotoModal;
-            if (gid('menuPhotoBtn')) gid('menuPhotoBtn').onclick = openPhotoModal;
             if (gid('closePhotoBtn')) gid('closePhotoBtn').onclick = closePhotoModal;
             if (gid('photoModal')) gid('photoModal').addEventListener('click', (e) => { if (e.target === gid('photoModal')) closePhotoModal(); });
 
